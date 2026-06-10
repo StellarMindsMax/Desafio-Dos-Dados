@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard Logístico</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Arial, sans-serif; background: #f4f6f9; color: #222; font-size: 14px; }
+
+  header {
+    background: #1e293b; color: #fff; padding: 16px 24px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  header h1 { font-size: 18px; font-weight: 700; }
+  header span { font-size: 12px; color: #94a3b8; }
+
+  .filters {
+    background: #fff; padding: 12px 24px; border-bottom: 1px solid #e2e8f0;
+    display: flex; gap: 16px; align-items: center; flex-wrap: wrap;
+  }
+  .filters label { font-size: 12px; color: #64748b; }
+  .filters select {
+    padding: 5px 10px; border: 1px solid #cbd5e1; border-radius: 6px;
+    font-size: 13px; background: #fff; cursor: pointer;
+  }
+  .filters button {
+    padding: 5px 12px; border: 1px solid #cbd5e1; border-radius: 6px;
+    background: #fff; font-size: 12px; color: #64748b; cursor: pointer;
+  }
+  .filters button:hover { background: #f1f5f9; }
+
+  main { padding: 20px 24px; display: flex; flex-direction: column; gap: 20px; }
+
+  /* KPIs */
+  .kpis { display: flex; gap: 14px; flex-wrap: wrap; }
+  .kpi {
+    background: #fff; border-radius: 10px; padding: 16px 20px;
+    border-left: 4px solid #ccc; flex: 1; min-width: 140px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.06);
+  }
+  .kpi.danger { border-color: #ef4444; }
+  .kpi.ok     { border-color: #22c55e; }
+  .kpi.warn   { border-color: #f59e0b; }
+  .kpi-label  { font-size: 11px; color: #64748b; font-weight: 600; text-transform: uppercase; margin-bottom: 6px; }
+  .kpi-value  { font-size: 32px; font-weight: 800; line-height: 1; }
+  .kpi.danger .kpi-value { color: #ef4444; }
+  .kpi.ok     .kpi-value { color: #16a34a; }
+  .kpi.warn   .kpi-value { color: #d97706; }
+  .kpi-sub    { font-size: 12px; color: #94a3b8; margin-top: 4px; }
+
+  /* panels */
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media(max-width:700px){ .row { grid-template-columns: 1fr; } }
+
+  .panel {
+    background: #fff; border-radius: 10px; padding: 18px 20px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.06);
+  }
+  .panel h2 { font-size: 13px; font-weight: 700; color: #334155; margin-bottom: 14px; }
+
+  /* bars */
+  .bar-item { margin-bottom: 12px; }
+  .bar-header { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 4px; }
+  .bar-track { background: #f1f5f9; border-radius: 4px; height: 10px; }
+  .bar-fill { height: 100%; border-radius: 4px; }
+  .bar-fill.red    { background: #ef4444; }
+  .bar-fill.yellow { background: #f59e0b; }
+  .bar-fill.green  { background: #22c55e; }
+
+  /* table */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; padding: 8px 10px; background: #f8fafc; font-size: 11px; font-weight: 700; text-transform: uppercase; color: #64748b; border-bottom: 2px solid #e2e8f0; }
+  td { padding: 9px 10px; border-bottom: 1px solid #f1f5f9; }
+  tr:hover td { background: #f8fafc; }
+  .tag { display: inline-block; padding: 2px 8px; border-radius: 20px; font-size: 11px; font-weight: 700; }
+  .tag.red   { background: #fee2e2; color: #b91c1c; }
+  .tag.green { background: #dcfce7; color: #15803d; }
+  .delta.pos { color: #ef4444; font-weight: 700; }
+  .delta.neg { color: #16a34a; font-weight: 700; }
+
+  /* region tiles */
+  .regions { display: flex; gap: 10px; flex-wrap: wrap; }
+  .rtile {
+    flex: 1; min-width: 100px; border-radius: 8px; padding: 12px;
+    text-align: center; border: 1px solid #e2e8f0;
+  }
+  .rtile.red    { background: #fee2e2; border-color: #fca5a5; }
+  .rtile.yellow { background: #fef9c3; border-color: #fde047; }
+  .rtile.green  { background: #dcfce7; border-color: #86efac; }
+  .rtile .rname { font-size: 11px; color: #64748b; font-weight: 600; margin-bottom: 4px; }
+  .rtile .rpct  { font-size: 24px; font-weight: 800; }
+  .rtile.red    .rpct { color: #ef4444; }
+  .rtile.yellow .rpct { color: #d97706; }
+  .rtile.green  .rpct { color: #16a34a; }
+  .rtile .rsub  { font-size: 11px; color: #94a3b8; }
+</style>
+</head>
+<body>
+
+<header>
+  <div>🚚</div>
+  <div>
+    <h1>Dashboard Logístico</h1>
+    <span>Monitoramento de entregas · 301–310</span>
+  </div>
+</header>
+
+<div class="filters">
+  <label>Transportadora</label>
+  <select id="fT" onchange="render()">
+    <option value="">Todas</option>
+    <option>RotaMax</option><option>ViaCargo</option><option>FlashLog</option>
+  </select>
+  <label>Região</label>
+  <select id="fR" onchange="render()">
+    <option value="">Todas</option>
+    <option>Sudeste</option><option>Sul</option><option>Nordeste</option>
+    <option>Norte</option><option>Centro-Oeste</option>
+  </select>
+  <label>Status</label>
+  <select id="fS" onchange="render()">
+    <option value="">Todos</option>
+    <option value="1">Atrasado</option>
+    <option value="0">No Prazo</option>
+  </select>
+  <button onclick="document.getElementById('fT').value='';document.getElementById('fR').value='';document.getElementById('fS').value='';render()">Limpar</button>
+</div>
+
+<main>
+  <div class="kpis" id="kpis"></div>
+
+  <div class="row">
+    <div class="panel">
+      <h2>Atrasos por Transportadora</h2>
+      <div id="transpChart"></div>
+    </div>
+    <div class="panel">
+      <h2>Atrasos por Região</h2>
+      <div class="regions" id="regionGrid"></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>Detalhamento das Entregas</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th><th>Transportadora</th><th>Região</th>
+            <th>Prazo</th><th>Real</th><th>Diferença</th><th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</main>
+
+<script>
+const DATA = [
+  {id:301,t:'RotaMax',  r:'Sudeste',     p:3, d:7},
+  {id:302,t:'ViaCargo', r:'Sul',          p:5, d:5},
+  {id:303,t:'FlashLog', r:'Nordeste',     p:4, d:9},
+  {id:304,t:'RotaMax',  r:'Norte',        p:6, d:4},
+  {id:305,t:'ViaCargo', r:'Centro-Oeste', p:2, d:6},
+  {id:306,t:'FlashLog', r:'Sul',          p:5, d:12},
+  {id:307,t:'RotaMax',  r:'Sul',          p:6, d:9},
+  {id:308,t:'ViaCargo', r:'Sudeste',      p:3, d:4},
+  {id:309,t:'FlashLog', r:'Norte',        p:5, d:5},
+  {id:310,t:'ViaCargo', r:'Nordeste',     p:4, d:8},
+].map(x => ({...x, delta: x.d - x.p, late: x.d > x.p}));
+
+function render() {
+  const fT = document.getElementById('fT').value;
+  const fR = document.getElementById('fR').value;
+  const fS = document.getElementById('fS').value;
+  const f = DATA.filter(x =>
+    (!fT || x.t === fT) &&
+    (!fR || x.r === fR) &&
+    (fS === '' || (fS==='1' ? x.late : !x.late))
+  );
+
+  const late = f.filter(x=>x.late);
+  const taxa = f.length ? Math.round(late.length/f.length*100) : 0;
+  const avgD = late.length ? (late.reduce((a,b)=>a+b.delta,0)/late.length).toFixed(1) : '—';
+
+  // KPIs
+  document.getElementById('kpis').innerHTML = `
+    <div class="kpi danger"><div class="kpi-label">Atrasadas</div><div class="kpi-value">${late.length}</div><div class="kpi-sub">de ${f.length} entregas</div></div>
+    <div class="kpi ok"><div class="kpi-label">No Prazo</div><div class="kpi-value">${f.length-late.length}</div><div class="kpi-sub">de ${f.length} entregas</div></div>
+    <div class="kpi warn"><div class="kpi-label">Taxa de Atraso</div><div class="kpi-value">${taxa}%</div><div class="kpi-sub">&nbsp;</div></div>
+    <div class="kpi warn"><div class="kpi-label">Atraso Médio</div><div class="kpi-value">${avgD === '—' ? '—' : avgD+'d'}</div><div class="kpi-sub">dias excedidos</div></div>
+  `;
+
+  // Transp bars
+  const transpList = [...new Set(f.map(x=>x.t))];
+  const td = transpList.map(n => {
+    const all = f.filter(x=>x.t===n), lt = all.filter(x=>x.late);
+    return {n, total:all.length, late:lt.length, pct: all.length ? Math.round(lt.length/all.length*100) : 0};
+  }).sort((a,b)=>b.pct-a.pct);
+  const maxP = td.length ? Math.max(...td.map(x=>x.pct),1) : 1;
+  document.getElementById('transpChart').innerHTML = td.map(x => {
+    const cls = x.pct>=67?'red':x.pct>=34?'yellow':'green';
+    return `<div class="bar-item">
+      <div class="bar-header"><span><b>${x.n}</b></span><span>${x.late}/${x.total} · ${x.pct}%</span></div>
+      <div class="bar-track"><div class="bar-fill ${cls}" style="width:${(x.pct/maxP)*100}%"></div></div>
+    </div>`;
+  }).join('');
+
+  // Regions
+  const regs = [...new Set(f.map(x=>x.r))];
+  const rd = regs.map(n => {
+    const all = f.filter(x=>x.r===n), lt = all.filter(x=>x.late);
+    return {n, total:all.length, late:lt.length, pct: all.length ? Math.round(lt.length/all.length*100) : 0};
+  }).sort((a,b)=>b.pct-a.pct);
+  document.getElementById('regionGrid').innerHTML = rd.map(x => {
+    const cls = x.pct===100?'red':x.pct>0?'yellow':'green';
+    return `<div class="rtile ${cls}">
+      <div class="rname">${x.n}</div>
+      <div class="rpct">${x.pct}%</div>
+      <div class="rsub">${x.late}/${x.total} atrasadas</div>
+    </div>`;
+  }).join('');
+
+  // Table sorted by delta desc
+  const sorted = [...f].sort((a,b)=>b.delta-a.delta);
+  document.getElementById('tbody').innerHTML = sorted.map(x => {
+    const d = x.delta > 0 ? `+${x.delta}d` : `${x.delta}d`;
+    const dc = x.delta > 0 ? 'pos' : 'neg';
+    const tag = x.late
+      ? `<span class="tag red">Atrasado</span>`
+      : `<span class="tag green">No Prazo</span>`;
+    return `<tr>
+      <td><b>${x.id}</b></td><td>${x.t}</td><td>${x.r}</td>
+      <td>${x.p}d</td><td>${x.d}d</td>
+      <td><span class="delta ${dc}">${d}</span></td>
+      <td>${tag}</td>
+    </tr>`;
+  }).join('');
+}
+
+render();
+</script>
+</body>
+</html>
